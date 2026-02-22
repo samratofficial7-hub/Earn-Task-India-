@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Pro Game App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:linear-gradient(45deg,#141e30,#243b55);
+    color:white;
+    text-align:center;
+}
+.hidden{display:none;}
+input,button{
+    padding:10px;
+    margin:5px;
+    width:90%;
+    border:none;
+    border-radius:5px;
+}
+button{
+    background:#ff9800;
+    color:white;
+    font-weight:bold;
+}
+.container{
+    padding:20px;
+}
+.game-btn{
+    display:block;
+    margin:10px auto;
+    width:250px;
+}
+#wheel{
+    width:200px;
+    height:200px;
+    border-radius:50%;
+    border:8px solid white;
+    margin:20px auto;
+    background:conic-gradient(red 0% 25%, yellow 25% 50%, green 50% 75%, blue 75% 100%);
+    transition: transform 3s ease-out;
+}
+canvas{
+    background:black;
+}
+.admin-box{
+    background:#222;
+    padding:10px;
+    margin:10px;
+}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth" class="container">
+<h2>Sign Up / Login</h2>
+<input type="text" id="username" placeholder="Username">
+<input type="password" id="password" placeholder="Password">
+<button onclick="signup()">Sign Up</button>
+<button onclick="login()">Login</button>
+<p id="authMsg"></p>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="container hidden">
+<h2>Welcome <span id="user"></span></h2>
+<h3>💰 Coins: <span id="coins">0</span></h3>
+
+<button class="game-btn" onclick="toggleSpin()">🎡 Spin</button>
+<button class="game-btn" onclick="task()">📋 Task</button>
+<button class="game-btn" onclick="toggleCar()">🏎️ Car Race</button>
+<button class="game-btn" onclick="mathGame()">➗ Math Quiz</button>
+<button class="game-btn" onclick="watchAd()">📺 Watch Ads</button>
+<button class="game-btn" onclick="refer()">👥 Refer & Earn</button>
+<button class="game-btn" onclick="withdraw()">💸 Withdraw</button>
+<button class="game-btn" onclick="openAdmin()">👑 Admin</button>
+<button class="game-btn" onclick="logout()">Logout</button>
+
+<div id="spinSection" class="hidden">
+<div id="wheel"></div>
+<button onclick="spin()">Spin Now</button>
+</div>
+
+<div id="carSection" class="hidden">
+<canvas id="race" width="300" height="400"></canvas>
+<p>Use ← → Arrow Keys</p>
+</div>
+
+<p id="result"></p>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel" class="hidden container">
+<h2>👑 Admin Panel</h2>
+<div id="userList"></div>
+<button onclick="closeAdmin()">Close</button>
+</div>
+
+<script>
+let currentUser=null;
+let userData=null;
+let adminUser="admin";
+
+function signup(){
+    let u=username.value;
+    let p=password.value;
+    if(!u||!p) return alert("Enter details");
+    if(localStorage.getItem(u)){
+        authMsg.innerText="User exists!";
+    }else{
+        let ref=Math.random().toString(36).substring(7);
+        localStorage.setItem(u, JSON.stringify({
+            pass:p,
+            coins:100,
+            referral:ref,
+            withdraw:0
+        }));
+        authMsg.innerText="Account Created!";
+    }
+}
+
+function login(){
+    let u=username.value;
+    let p=password.value;
+    let data=localStorage.getItem(u);
+    if(!data){ authMsg.innerText="User not found!"; return;}
+    data=JSON.parse(data);
+    if(data.pass===p){
+        currentUser=u;
+        userData=data;
+        auth.classList.add("hidden");
+        dashboard.classList.remove("hidden");
+        user.innerText=u;
+        updateCoins();
+    }else{
+        authMsg.innerText="Wrong password!";
+    }
+}
+
+function updateCoins(){
+    coins.innerText=userData.coins;
+    localStorage.setItem(currentUser, JSON.stringify(userData));
+}
+
+function addCoins(c){
+    userData.coins+=c;
+    updateCoins();
+    result.innerText="You earned "+c+" coins!";
+}
+
+function logout(){ location.reload(); }
+
+function toggleSpin(){ spinSection.classList.toggle("hidden"); }
+
+function spin(){
+    let deg=Math.floor(Math.random()*360)+720;
+    wheel.style.transform="rotate("+deg+"deg)";
+    let reward=[10,20,50,100][Math.floor(Math.random()*4)];
+    setTimeout(()=>addCoins(reward),3000);
+}
+
+function task(){ addCoins(30); }
+
+function watchAd(){ setTimeout(()=>addCoins(20),2000); }
+
+function refer(){
+    addCoins(50);
+    alert("Your referral code: "+userData.referral);
+}
+
+function withdraw(){
+    if(userData.coins<500){
+        alert("Minimum 500 coins needed!");
+    }else{
+        userData.coins-=500;
+        userData.withdraw+=1;
+        updateCoins();
+        alert("Withdraw request sent!");
+    }
+}
+
+function mathGame(){
+    let a=Math.floor(Math.random()*10);
+    let b=Math.floor(Math.random()*10);
+    let ans=prompt(a+" + "+b+" = ?");
+    if(ans==a+b){
+        addCoins(40);
+    }else{
+        result.innerText="Wrong Answer!";
+    }
+}
+
+function toggleCar(){ carSection.classList.toggle("hidden"); }
+
+let canvas=document.getElementById("race");
+let ctx=canvas.getContext("2d");
+let carX=130;
+
+document.addEventListener("keydown",function(e){
+    if(e.key=="ArrowLeft") carX-=20;
+    if(e.key=="ArrowRight") carX+=20;
+});
+
+function drawCar(){
+    ctx.clearRect(0,0,300,400);
+    ctx.fillStyle="red";
+    ctx.fillRect(carX,350,40,40);
+    requestAnimationFrame(drawCar);
+}
+drawCar();
+
+function openAdmin(){
+    if(currentUser!==adminUser){
+        alert("Admin only!");
+        return;
+    }
+    dashboard.classList.add("hidden");
+    adminPanel.classList.remove("hidden");
+    loadUsers();
+}
+
+function closeAdmin(){
+    adminPanel.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+}
+
+function loadUsers(){
+    userList.innerHTML="";
+    for(let i=0;i<localStorage.length;i++){
+        let key=localStorage.key(i);
+        let data=JSON.parse(localStorage.getItem(key));
+        if(data.coins!==undefined){
+            userList.innerHTML+=`
+            <div class="admin-box">
+            User: ${key} <br>
+            Coins: ${data.coins} <br>
+            Withdraw Requests: ${data.withdraw}
+            </div>`;
+        }
+    }
+}
+</script>
+
+</body>
+</html>
